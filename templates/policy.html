@@ -1,0 +1,257 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Policy Activities</title>
+    <link rel="stylesheet" href="{% static 'dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'policy.css' %}">
+</head>
+<body class="policy-page">
+<div class="dashboard">
+    <nav class="topbar">
+        <div class="brand">
+            <div class="brand-mark">S</div>
+            <span class="brand-name">SEBON</span>
+        </div>
+        <div class="user-info topbar-actions">
+            <span class="brand-section" aria-current="page">Policy Activities</span>
+            <a href="{% url 'dashboard' %}" class="secondary topbar-link">Dashboard</a>
+            <span class="topbar-username">{{ otp_result.username }}</span>
+            <form method="get" action="{% url 'login' %}" class="signout-form"><button class="secondary signout-button" type="submit">Sign out</button></form>
+        </div>
+    </nav>
+
+    <main class="content policy-content">
+        <div class="title-row policy-title-row">
+            <div><h1>Policy Activity Management</h1><p class="page-description">Create activities, record progress, and review updates in one place.</p></div>
+        </div>
+        {% if message %}<div class="alert {{ message_type }}" role="status">{{ message }}</div>{% endif %}
+
+        {% if is_admin %}
+        <section class="card panel policy-panel" aria-labelledby="activity-form-title">
+            <div class="panel-header policy-panel-header">
+                <div><h2 id="activity-form-title">Add Activity</h2><p>Define the activity details and choose its policy hierarchy, department, and deadline.</p></div>
+            </div>
+            <form method="post" id="add-policy-form" class="policy-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_policy_activity">
+                <div class="grid policy-form-grid">
+                    <div class="field"><label for="activity-fiscal-year">Fiscal Year</label><select id="activity-fiscal-year" name="policy_fiscal_year_id" class="fiscal-select" required><option value="">Select fiscal year</option>{% for item in policy_fiscal_years %}<option value="{{ item.policy_fiscal_year_id }}">{{ item.policy_fiscal_year_name }}</option>{% endfor %}</select></div>
+                    <div class="field"><label for="activity-policy">Policy</label><select id="activity-policy" name="policy_policy_id" class="policy-select" required disabled><option value="">Select fiscal year first</option></select></div>
+                    <div class="field"><label for="activity-priority">Priority</label><select id="activity-priority" name="policy_priority_id" class="priority-select" required disabled><option value="">Select policy first</option></select></div>
+                    <div class="field"><label for="activity-program">Program</label><select id="activity-program" name="policy_program_id" class="program-select" required disabled><option value="">Select priority first</option></select></div>
+                    <div class="field"><label for="activity-department">Department</label><select id="activity-department" name="policy_department_id" required><option value="">Select department</option>{% for item in departments %}<option value="{{ item.policy_department_id }}">{{ item.policy_department_name }}</option>{% endfor %}</select></div>
+                    <div class="field"><label for="activity-deadline">Deadline</label><select id="activity-deadline" name="policy_deadline_id" required>{% if deadlines %}<option value="">Select deadline</option>{% for item in deadlines %}<option value="{{ item.policy_deadline_id }}">{{ item.policy_deadline_name }}</option>{% endfor %}{% else %}<option value="">No deadlines available</option>{% endif %}</select></div>
+                    <div class="field policy-full-width"><label for="activity-name">Activity Name</label><input id="activity-name" name="policy_activity_name" required placeholder="Enter a clear activity name"></div>
+                </div>
+                <button type="submit" class="policy-primary-button" {% if not deadlines %}disabled{% endif %}>Add Activity</button>
+            </form>
+        </section>
+        {% endif %}
+
+        <section class="card panel policy-panel progress-panel" aria-labelledby="progress-form-title">
+            <div class="panel-header policy-panel-header">
+                <div><h2 id="progress-form-title">Record Progress</h2><p>Select an activity, choose its current status, and add a concise update.</p></div>
+            </div>
+            <div class="progress-entry-form policy-progress-form">
+                <p class="form-hint">Progress updates are saved under the activity you select.</p>
+                <form method="post" class="progress-submit">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_progress_detail">
+                    <div class="field policy-full-width">
+                        <label for="progress-activity">Activity</label>
+                        <select id="progress-activity" name="policy_activity_id" required>
+                            <option value="">Select an activity</option>
+                            {% for activity in policy_activities %}
+                            <option value="{{ activity.policy_acticity_id }}">{{ activity.policy_activity_name }} — {{ activity.policy_fiscal_year_name|default:"Fiscal year unavailable" }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <label class="progress-label" for="progress-detail">Progress details</label>
+                    <textarea id="progress-detail" name="policy_progress_detail_desc" rows="3" required placeholder="Describe progress for the selected activity..."></textarea>
+                    <fieldset class="status-fieldset">
+                        <legend>Progress status</legend>
+                        <div class="status-options">
+                            {% for status in progress_statuses %}
+                            <label class="status-option{% if 'complete' in status.policy_progress_status_name|lower and 'partial' not in status.policy_progress_status_name|lower %} status-completed{% elif 'pending' in status.policy_progress_status_name|lower or 'not started' in status.policy_progress_status_name|lower %} status-pending{% elif 'progress' in status.policy_progress_status_name|lower or 'partial' in status.policy_progress_status_name|lower %} status-in-progress{% endif %}" for="progress-status-{{ status.policy_progress_ststus_id }}">
+                                <input type="radio" id="progress-status-{{ status.policy_progress_ststus_id }}" name="policy_progress_status_id" value="{{ status.policy_progress_ststus_id }}" required>
+                                <span>{{ status.policy_progress_status_name }}</span>
+                            </label>
+                            {% empty %}
+                            <span>No progress statuses are configured.</span>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <button type="submit" {% if not progress_statuses or not policy_activities %}disabled{% endif %}>Submit Progress</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card panel policy-panel" aria-labelledby="activity-list-title">
+            <div class="panel-header policy-panel-header">
+                <div><h2 id="activity-list-title">Policy Activities</h2><p>Review activity details and the progress history recorded for each one.</p></div>
+                <span class="activity-count">{{ policy_activities|length }} total</span>
+            </div>
+            <div class="table-wrap">
+                <table class="policy-table">
+                    <thead><tr><th>Fiscal Year</th><th>Policy</th><th>Priority</th><th>Program</th><th>Department</th><th>Deadline</th><th>Activity</th>{% if is_admin %}<th>Update</th>{% endif %}</tr></thead>
+                    <tbody>
+                    {% for activity in policy_activities %}
+                    <tr>
+                        <td data-label="Fiscal Year">{{ activity.policy_fiscal_year_name|default:"—" }}</td>
+                        <td data-label="Policy">{{ activity.policy_policy_name|default:"—" }}</td>
+                        <td data-label="Priority">{{ activity.policy_priority_name|default:"—" }}</td>
+                        <td data-label="Program">{{ activity.policy_program_name|default:"—" }}</td>
+                        <td data-label="Department">{{ activity.policy_department_name|default:"—" }}</td>
+                        <td data-label="Deadline">{{ activity.policy_deadline_name|default:"—" }}</td>
+                        <td data-label="Activity">{{ activity.policy_activity_name }}</td>
+                        {% if is_admin %}
+                        <td data-label="Update Activity">
+                            <form method="post" class="inline-form cascade-form" style="min-width:520px" data-fiscal="{{ activity.policy_fiscal_year_id }}" data-policy="{{ activity.policy_policy_id }}" data-priority="{{ activity.policy_priority_id }}" data-program="{{ activity.policy_program_id }}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_policy_activity">
+                                <input type="hidden" name="policy_acticity_id" value="{{ activity.policy_acticity_id }}">
+                                <select name="policy_fiscal_year_id" class="fiscal-select" aria-label="Fiscal year" required>{% for item in policy_fiscal_years %}<option value="{{ item.policy_fiscal_year_id }}" {% if activity.policy_fiscal_year_id == item.policy_fiscal_year_id %}selected{% endif %}>{{ item.policy_fiscal_year_name }}</option>{% endfor %}</select>
+                                <select name="policy_policy_id" class="policy-select" aria-label="Policy" required></select>
+                                <select name="policy_priority_id" class="priority-select" aria-label="Priority" required></select>
+                                <select name="policy_program_id" class="program-select" aria-label="Program" required></select>
+                                <select name="policy_department_id" aria-label="Department" required>{% for item in departments %}<option value="{{ item.policy_department_id }}" {% if activity.policy_department_id == item.policy_department_id %}selected{% endif %}>{{ item.policy_department_name }}</option>{% endfor %}</select>
+                                <select name="policy_deadline_id" aria-label="Deadline" required>{% if deadlines %}{% for item in deadlines %}<option value="{{ item.policy_deadline_id }}" {% if activity.policy_deadline_id == item.policy_deadline_id %}selected{% endif %}>{{ item.policy_deadline_name }}</option>{% endfor %}{% else %}<option value="">No deadlines available</option>{% endif %}</select>
+                                <input name="policy_activity_name" value="{{ activity.policy_activity_name }}" aria-label="Activity name" required>
+                                <button type="submit" {% if not deadlines %}disabled{% endif %}>Update</button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    <tr class="progress-row">
+                        <td colspan="{% if is_admin %}8{% else %}7{% endif %}">
+                            <div class="progress-section progress-history-only">
+                                <div class="progress-history">
+                                    <h3>Progress history</h3>
+                                    {% for progress in activity.progress_details %}
+                                    <article class="progress-entry">
+                                        <div class="progress-meta">
+                                            <strong class="status-badge{% if 'complete' in progress.policy_progress_status_name|lower and 'partial' not in progress.policy_progress_status_name|lower %} status-completed{% elif 'pending' in progress.policy_progress_status_name|lower or 'not started' in progress.policy_progress_status_name|lower %} status-pending{% elif 'progress' in progress.policy_progress_status_name|lower or 'partial' in progress.policy_progress_status_name|lower %} status-in-progress{% endif %}">{{ progress.policy_progress_status_name|default:"Status unavailable" }}</strong>
+                                            <span>Updated by: {{ progress.updated_by|default:"Unknown user" }}</span>
+                                        </div>
+                                        <p>{{ progress.policy_progress_detail_desc|default:"No details entered." }}</p>
+                                    </article>
+                                    {% empty %}
+                                    <p class="empty-progress">No progress updates yet.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr class="empty-state-row"><td colspan="{% if is_admin %}8{% else %}7{% endif %}">No policy activities found. {% if is_admin %}Add an activity above to get started.{% endif %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+<script>
+const policyOptionsUrl = "{% url 'policy_options' %}";
+
+async function fetchOptions(level, parentId) {
+    if (!parentId) return [];
+    const response = await fetch(`${policyOptionsUrl}?level=${encodeURIComponent(level)}&parent_id=${encodeURIComponent(parentId)}`);
+    if (!response.ok) throw new Error('Unable to load mapped values');
+    const data = await response.json();
+    return data.options || [];
+}
+
+function setOptions(select, options, selectedId, placeholder) {
+    select.innerHTML = '';
+    const placeholderOption = document.createElement('option');
+    placeholderOption.value = '';
+    placeholderOption.textContent = placeholder;
+    select.appendChild(placeholderOption);
+
+    options.forEach(option => {
+        const item = document.createElement('option');
+        item.value = option.id;
+        item.textContent = option.name;
+        if (String(option.id) === String(selectedId)) item.selected = true;
+        select.appendChild(item);
+    });
+
+    select.disabled = options.length === 0;
+}
+
+function setupCascadeForm(form) {
+    const fiscal = form.querySelector('.fiscal-select');
+    const policy = form.querySelector('.policy-select');
+    const priority = form.querySelector('.priority-select');
+    const program = form.querySelector('.program-select');
+    if (!fiscal || !policy || !priority || !program) return;
+
+    fiscal.addEventListener('change', async () => {
+        setOptions(policy, [], '', 'Loading policies...');
+        setOptions(priority, [], '', 'Select policy first');
+        setOptions(program, [], '', 'Select priority first');
+        try {
+            const options = await fetchOptions('policy', fiscal.value);
+            setOptions(policy, options, '', 'Select policy');
+        } catch (error) {
+            setOptions(policy, [], '', 'Unable to load policies');
+        }
+    });
+
+    policy.addEventListener('change', async () => {
+        setOptions(priority, [], '', 'Loading priorities...');
+        setOptions(program, [], '', 'Select priority first');
+        try {
+            const options = await fetchOptions('priority', policy.value);
+            setOptions(priority, options, '', 'Select priority');
+        } catch (error) {
+            setOptions(priority, [], '', 'Unable to load priorities');
+        }
+    });
+
+    priority.addEventListener('change', async () => {
+        setOptions(program, [], '', 'Loading programs...');
+        try {
+            const options = await fetchOptions('program', priority.value);
+            setOptions(program, options, '', 'Select program');
+        } catch (error) {
+            setOptions(program, [], '', 'Unable to load programs');
+        }
+    });
+}
+
+async function initializeExistingCascade(form) {
+    const fiscal = form.querySelector('.fiscal-select');
+    const policy = form.querySelector('.policy-select');
+    const priority = form.querySelector('.priority-select');
+    const program = form.querySelector('.program-select');
+
+    if (!fiscal || !fiscal.value) return;
+
+    const policyOptions = await fetchOptions('policy', fiscal.value);
+    setOptions(policy, policyOptions, form.dataset.policy, 'Select policy');
+
+    if (form.dataset.policy) {
+        const priorityOptions = await fetchOptions('priority', form.dataset.policy);
+        setOptions(priority, priorityOptions, form.dataset.priority, 'Select priority');
+    }
+
+    if (form.dataset.priority) {
+        const programOptions = await fetchOptions('program', form.dataset.priority);
+        setOptions(program, programOptions, form.dataset.program, 'Select program');
+    }
+}
+
+document.querySelectorAll('#add-policy-form, .cascade-form').forEach(form => {
+    setupCascadeForm(form);
+    if (form.classList.contains('cascade-form')) {
+        initializeExistingCascade(form).catch(() => {});
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homepage</title>
+    <link rel="stylesheet" href="{% static 'login.css' %}">
+</head>
+<body>
+    <main class="login-shell">
+        <section class="login-card" aria-labelledby="home-title">
+            <header>
+                <p class="eyebrow">Homepage</p>
+                <h1 id="home-title">Welcome</h1>
+            </header>
+
+            {% if homepage_result.message %}
+                <div class="alert alert-success" role="status">{{ homepage_result.message }}</div>
+            {% endif %}
+
+            {% if otp_result.username %}
+                <div class="field">
+                    <label>Username</label>
+                    <input type="text" value="{{ otp_result.username }}" readonly>
+                </div>
+            {% endif %}
+
+            <form method="get" action="{% url 'login' %}">
+                <button class="submit-button" type="submit">Sign out</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

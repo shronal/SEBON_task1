@@ -1,0 +1,95 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt {{ receipt.Receipt_no }}</title>
+    <style>
+        * { box-sizing:border-box; }
+        body { margin:0; background:#e9edf3; font-family:Arial,sans-serif; color:#172033; }
+        .actions { max-width:820px; margin:18px auto 10px; text-align:right; }
+        .actions button, .actions a { border:0; border-radius:7px; padding:10px 16px; background:#5875d8; color:#fff; text-decoration:none; font-weight:700; cursor:pointer; }
+        .receipt { position:relative; width:210mm; min-height:297mm; margin:12px auto 30px; padding:20mm 18mm; background:#fff; box-shadow:0 12px 30px rgba(20,30,50,.15); overflow:hidden; }
+        .watermark { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; z-index:0; }
+        .watermark img { width:110mm; opacity:.055; }
+        .content { position:relative; z-index:1; }
+        .header { display:flex; align-items:center; gap:18px; padding-bottom:14px; border-bottom:3px double #26395f; }
+        .header img { width:82px; height:82px; object-fit:contain; }
+        .company { flex:1; text-align:center; }
+        .company h1 { margin:0; font-size:25px; letter-spacing:.04em; }
+        .company h2 { margin:5px 0 2px; font-size:18px; }
+        .company p { margin:3px 0; font-size:12px; }
+        .receipt-title { margin:18px 0 14px; text-align:center; }
+        .receipt-title h2 { display:inline-block; margin:0; border-bottom:2px solid #26395f; padding:0 22px 5px; font-size:20px; }
+        .meta { display:flex; justify-content:space-between; margin-bottom:14px; font-size:13px; }
+        table { width:100%; border-collapse:collapse; }
+        th,td { border:1px solid #65738a; padding:9px 8px; font-size:13px; }
+        th { background:#eef2f8; }
+        .amount-row td { height:48px; }
+        .words { margin-top:16px; border:1px solid #65738a; padding:10px; min-height:42px; font-size:13px; }
+        .signatures { display:flex; justify-content:space-between; margin-top:55px; }
+        .signatures div { width:220px; text-align:center; border-top:1px solid #26395f; padding-top:7px; font-size:12px; }
+        .footer { margin-top:28px; text-align:center; color:#647089; font-size:11px; }
+        @media print {
+            body { background:#fff; }
+            .actions { display:none; }
+            .receipt { width:210mm; height:297mm; margin:0; box-shadow:none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="actions"><a href="{% url 'dashboard' %}">Back</a> <button type="button" onclick="window.print()">Print Receipt</button></div>
+    <article class="receipt">
+        <div class="watermark"><img src="{% static 'image.png' %}" alt=""></div>
+        <div class="content">
+            <header class="header">
+                <img src="{% static 'image.png' %}" alt="Company logo">
+                <div class="company">
+                    <h1>SECURITIES BOARD OF NEPAL</h1>
+                    <h2>नेपाल धितोपत्र बोर्ड</h2>
+                    <p>Government of Nepal</p>
+                </div>
+            </header>
+
+            <div class="receipt-title"><h2>RECEIPT / रसिद</h2></div>
+
+            <div class="meta">
+                <strong>Receipt No.: {{ receipt.Receipt_no }}</strong>
+                <strong>Date: {{ receipt.receipt_date_and_time|date:"Y-m-d H:i" }}</strong>
+            </div>
+
+            <table>
+                <thead><tr><th>SN</th><th>Participant / विवरण</th><th>Income Heading</th><th>Category</th><th>Amount</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>{{ receipt.market_participants_name|default:"—" }}</td>
+                        <td>{{ receipt.income_headings_name|default:"—" }}</td>
+                        <td>{{ receipt.cat_name|default:"—" }}</td>
+                        <td style="text-align:right"><strong>Rs. {{ receipt.amount }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="words"><strong>Amount in words:</strong> {{ amount_in_words }}</div>
+
+            <table style="margin-top:14px">
+                <tbody>
+                    <tr><th style="width:25%;text-align:left">Bank</th><td>{{ receipt.bank_fullname|default:"—" }}</td></tr>
+                    <tr><th style="text-align:left">Cheque / Reference</th><td>{{ receipt.cheque|default:"—" }}</td></tr>
+                    <tr><th style="text-align:left">Received From</th><td>{{ receipt.username|default:"—" }} (User ID: {{ receipt.user_id }})</td></tr>
+                    <tr><th style="text-align:left">Fiscal Year</th><td>{{ receipt.fiscal_year_name|default:"—" }}</td></tr>
+                </tbody>
+            </table>
+
+            <div class="signatures">
+                <div>Prepared By</div>
+                <div>Authorized Signature</div>
+            </div>
+
+            <div class="footer">This receipt is computer generated. It is valid subject to bank confirmation.</div>
+        </div>
+    </article>
+</body>
+</html>

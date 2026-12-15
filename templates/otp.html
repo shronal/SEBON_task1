@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP</title>
+    <link rel="stylesheet" href="{% static 'login.css' %}">
+</head>
+<body>
+    <main class="login-shell">
+        <section class="login-card" aria-labelledby="otp-title">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img">
+                    <path d="M12 3 4.5 6.5v5.2c0 4.7 3.2 8.4 7.5 9.3 4.3-.9 7.5-4.6 7.5-9.3V6.5L12 3Zm0 2.1 5.5 2.6v4c0 3.6-2.3 6.5-5.5 7.3-3.2-.8-5.5-3.7-5.5-7.3v-4L12 5.1Zm-1 9.5 5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3Z"/>
+                </svg>
+            </div>
+
+            <header>
+                <p class="eyebrow">OTP</p>
+                <h1 id="otp-title">OTP Verification</h1>
+            </header>
+
+            <br>
+            <div class="field">
+                <label>Yei OTP halnus</label>
+                <input type="text" value="{{ otp_result.otp }}" readonly>
+            </div>
+
+            {% if verification_result.message %}
+                {% if verification_result.is_verified == 1 %}
+                    <div class="alert alert-success" role="status">{{ verification_result.message }}</div>
+                {% else %}
+                    <div class="alert alert-error" role="alert">{{ verification_result.message }}</div>
+                {% endif %}
+            {% endif %}
+
+            {% if verification_error %}
+                <div class="alert alert-error" role="alert">{{ verification_error }}</div>
+            {% endif %}
+
+            <div class="field">
+                <label>Username</label>
+                <input type="text" value="{{ otp_result.username }}" readonly>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="field">
+                    <label for="otp">OTP</label>
+                    <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit OTP" required autofocus>
+                </div>
+                <button class="submit-button" type="submit">Verify OTP</button>
+            </form>
+
+            <form method="get" action="{% url 'login' %}">
+                <button class="submit-button" type="submit" style="margin-top:12px; background:#eef1f7; color:#596780; box-shadow:none;">Sign out</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
