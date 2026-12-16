@@ -508,14 +508,32 @@ def policy_view(request):
                                 context['message'] = 'Select a valid progress status.'
                             else:
                                 cursor.execute(
-                                    '''INSERT INTO dbo.policy_progress_detail
-                                       (policy_progress_detail_desc, policy_activity_id,
-                                        users_id, policy_progress_status_id)
-                                       VALUES (?, ?, ?, ?)''',
-                                    (progress_detail, activity_id, user_id, status_id),
+                                    '''SELECT TOP (1) policy_progress_detail_id
+                                       FROM dbo.policy_progress_detail
+                                       WHERE policy_activity_id=?
+                                       ORDER BY policy_progress_detail_id DESC''',
+                                    (activity_id,),
                                 )
-                                connection.commit()
-                                context['message'] = 'Progress update submitted successfully.'
+                                existing_progress = cursor.fetchone()
+                                progress_detail_id = (
+                                    existing_progress[0] if existing_progress else None
+                                )
+
+                                cursor.execute(
+                                    '''EXEC dbo.sp_UpsertPolicyProgressDetail
+                                       @policy_progress_detail_id=?,
+                                       @policy_progress_detail_desc=?,
+                                       @policy_activity_id=?,
+                                       @users_id=?,
+                                       @policy_progress_status_id=?''',
+                                    (progress_detail_id, progress_detail, activity_id,
+                                     user_id, status_id),
+                                )
+                                context['message'] = (
+                                    'Progress updated successfully.'
+                                    if progress_detail_id is not None
+                                    else 'Progress added successfully.'
+                                )
                                 context['message_type'] = 'success'
             elif action not in ('add_policy_activity', 'update_policy_activity'):
                 context['message'] = 'Invalid policy activity action.'
@@ -656,6 +674,32 @@ def policy_view(request):
             activity['progress_details'] = progress_by_activity.get(
                 activity['policy_acticity_id'], []
             )
+
+        cursor.execute(
+            '''SELECT al.policy_progress_detail_audit_log_id,
+                      al.policy_progress_detail_id,
+                      al.policy_progress_detail_desc,
+                      al.policy_progress_status_id,
+                      ps.policy_progress_status_name,
+                      al.policy_activity_id,
+                      a.policy_activity_name,
+                      al.user_id,
+                      u.username AS updated_by,
+                      al.action_type,
+                      al.action_at
+               FROM dbo.policy_progress_detail_audit_log al
+               LEFT JOIN dbo.policy_progress_status ps
+                 ON ps.policy_progress_ststus_id=al.policy_progress_status_id
+               LEFT JOIN dbo.policy_activity a
+                 ON a.policy_acticity_id=al.policy_activity_id
+               LEFT JOIN dbo.users u ON u.user_id=al.user_id
+               ORDER BY al.action_at DESC,
+                        al.policy_progress_detail_audit_log_id DESC'''
+        )
+        audit_columns = [column[0] for column in cursor.description]
+        context['progress_audit_logs'] = [
+            dict(zip(audit_columns, row)) for row in cursor.fetchall()
+        ]
 
     return render(request, 'policy.html', context)
 

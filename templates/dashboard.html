@@ -1,123 +1,181 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-    <link rel="stylesheet" href="{% static 'dashboard.css' %}">
-    <link rel="stylesheet" href="{% static 'policy.css' %}">
-</head>
-<body class="policy-page dashboard-page">
-<div class="dashboard">
-    <nav class="topbar">
-        <div class="brand">
-            <div class="brand-mark">S</div>
-            <span class="brand-name">SEBON</span>
+
+{% block title %}Dashboard | SEBON{% endblock %}
+{% block body_class %}app-page dashboard-page{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'dashboard.css' %}?v=20261217b">
+{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block dashboard_active %}is-active{% endblock %}
+{% block dashboard_subnav %}
+    <div class="app-subnav-group" role="navigation" aria-label="Dashboard sections">
+        <a class="app-subnav-link" href="#user-master">
+            <span class="app-subnav-link-main"><span class="app-subnav-dot" aria-hidden="true"></span><span>User master</span></span>
+            <svg class="app-subnav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </a>
+        <a class="app-subnav-link" href="#receipt-entry">
+            <span class="app-subnav-link-main"><span class="app-subnav-dot" aria-hidden="true"></span><span>Generate receipt</span></span>
+            <svg class="app-subnav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </a>
+        <a class="app-subnav-link" href="#receipt-list">
+            <span class="app-subnav-link-main"><span class="app-subnav-dot" aria-hidden="true"></span><span>Receipts</span></span>
+            <svg class="app-subnav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </a>
+    </div>
+{% endblock %}
+{% block content %}
+    <div class="title-row">
+        <div>
+            <span class="page-eyebrow">HOME</span>
+            <h1>Dashboard</h1>
         </div>
-        <div class="user-info topbar-actions">
-            <span class="brand-section" aria-current="page">Dashboard</span>
-            <a href="{% url 'policy' %}" class="secondary topbar-link">Policy Activities</a>
-            <span class="topbar-username">{{ otp_result.username }}</span>
-            <form method="get" action="{% url 'login' %}" class="signout-form"><button class="secondary signout-button" type="submit">Sign out</button></form>
+    </div>
+
+    <div class="welcome-card">
+        <h2>Welcome, {{ otp_result.username|default:"User" }}</h2>
+        <p>Role: {{ current_role|default:"Portal User" }}</p>
+    </div>
+
+    {% if message %}<div class="alert {{ message_type }}" role="status">{{ message }}</div>{% endif %}
+
+    <div class="cards">
+        <div class="card stat"><strong>{{ users|length }}</strong><span>User master records</span></div>
+        <div class="card stat"><strong>{{ receipts|length }}</strong><span>Visible receipts</span></div>
+        <div class="card stat"><strong>{{ otp_result.user_id }}</strong><span>Logged-in user ID</span></div>
+    </div>
+
+    <section id="user-master" class="card panel dashboard-panel" aria-labelledby="user-master-title">
+        <div class="panel-header">
+            <div>
+                <span class="section-eyebrow">ADMINISTRATION</span>
+                <h2 id="user-master-title">User Master</h2>
+            </div>
+            <span class="count-pill">{{ users|length }} total</span>
         </div>
-    </nav>
 
-    <main class="content">
-        <div class="title-row"><h1>Dashboard</h1></div>
-
-        {% if message %}<div class="alert {{ message_type }}">{{ message }}</div>{% endif %}
-
-        <div class="cards">
-            <div class="card stat"><strong>{{ users|length }}</strong><span>User master records</span></div>
-            <div class="card stat"><strong>{{ receipts|length }}</strong><span>Visible receipts</span></div>
-            <div class="card stat"><strong>{{ otp_result.user_id }}</strong><span>Logged-in user ID</span></div>
-        </div>
-
-        <section class="card panel policy-panel dashboard-panel">
-            <div class="panel-header policy-panel-header"><h2>User Master</h2></div>
-
-            {% if is_admin %}
-            <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="add_user">
-                <div class="grid">
-                    <div class="field"><label>Username</label><input name="username" required></div>
-                    <div class="field"><label>Password</label><input name="password" type="password" required></div>
-                    <div class="field"><label>Role</label><select name="role_id" required>{% for role in roles %}<option value="{{ role.role_id }}">{{ role.role_name }}</option>{% endfor %}</select></div>
-                    <div class="field"><label>Status</label><select name="is_active"><option value="1">Active</option><option value="0">Inactive</option></select></div>
-                </div>
+        {% if is_admin %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_user">
+            <div class="dashboard-form-grid">
+                <div class="field"><label for="add-username">Username</label><input id="add-username" name="username" placeholder="Enter username" required></div>
+                <div class="field"><label for="add-password">Password</label><input id="add-password" name="password" type="password" placeholder="Enter password" required></div>
+                <div class="field"><label for="add-role">Role</label><select id="add-role" name="role_id" required>{% for role in roles %}<option value="{{ role.role_id }}">{{ role.role_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="add-status">Status</label><select id="add-status" name="is_active"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+            </div>
+            <div class="dashboard-form-actions">
                 <button type="submit">Insert User</button>
-            </form>
-            {% endif %}
-
-            <div class="table-wrap" style="margin-top:18px">
-                <table>
-                    <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Created</th>{% if is_admin %}<th>Actions</th>{% endif %}</tr></thead>
-                    <tbody>
-                    {% for user in users %}
-                        <tr>
-                            
-                            <td>{{ user.username }}</td>
-                            <td>{{ user.role_name|default:"—" }}</td>
-                            <td>{{ user.is_active|yesno:"Active,Inactive" }}</td>
-                            <td>{{ user.created_at|default:"—" }}</td>
-                            {% if is_admin %}<td>
-                                <div class="inline-form">
-                                    <form method="post">
-                                        {% csrf_token %}<input type="hidden" name="action" value="update_user"><input type="hidden" name="user_id" value="{{ user.user_id }}">
-                                        <input name="username" value="{{ user.username }}" aria-label="Username">
-                                        <input name="password" type="password" placeholder="New password (optional)">
-                                        <select name="role_id" aria-label="Role">{% for role in roles %}<option value="{{ role.role_id }}" {% if user.role_id == role.role_id %}selected{% endif %}>{{ role.role_name }}</option>{% endfor %}</select>
-                                        <select name="is_active" aria-label="Status"><option value="1" {% if user.is_active %}selected{% endif %}>Active</option><option value="0" {% if not user.is_active %}selected{% endif %}>Inactive</option></select>
-                                        <button type="submit">Update</button>
-                                    </form>
-                                    <form method="post" onsubmit="return confirm('Delete this user?')">
-                                        {% csrf_token %}<input type="hidden" name="action" value="delete_user"><input type="hidden" name="user_id" value="{{ user.user_id }}"><button class="danger" type="submit">Delete</button>
-                                    </form>
-                                </div>
-                            </td>{% endif %}
-                        </tr>
-                    {% empty %}<tr><td colspan="6">No users found.</td></tr>{% endfor %}
-                    </tbody>
-                </table>
             </div>
-        </section>
+        </form>
+        {% endif %}
 
-        <section class="card panel policy-panel dashboard-panel">
-            <div class="panel-header policy-panel-header"><h2>Generate Receipt</h2></div>
-            <form method="post">
-                {% csrf_token %}<input type="hidden" name="action" value="generate_receipt">
-                <div class="receipt-toolbar">
-                    <div class="field"><label>User ID</label><input name="receipt_user_id" type="number" required value="{{ request.POST.receipt_user_id|default:otp_result.user_id }}"></div>
-                    <div class="field"><label>Fiscal Year</label><select name="fiscal_year_id" required>{% for item in fiscal_years %}<option value="{{ item.fiscal_year_id }}">{{ item.fiscal_year_name }}</option>{% endfor %}</select></div>
-                    <div class="field"><label>Participant</label><select name="market_participants_id" required>{% for item in participants %}<option value="{{ item.market_participants_id }}">{{ item.market_participants_name }}</option>{% endfor %}</select></div>
-                    <div class="field"><label>Income Heading</label><select name="income_heading_id" required>{% for item in income_headings %}<option value="{{ item.income_heading_id }}">{{ item.income_headings_name }}</option>{% endfor %}</select></div>
-                    <div class="field"><label>Bank</label><select name="bank_id" required>{% for item in banks %}<option value="{{ item.bank_id }}">{{ item.bank_fullname }}</option>{% endfor %}</select></div>
-                    <div class="field"><label>Cheque</label><input name="cheque" placeholder="Optional"></div>
-                    <div class="field"><label>Amount</label><input name="amount" type="number" step="0.01" required></div>
-                    <button type="submit">Generate</button>
-                </div>
-            </form>
-        </section>
+        <div class="table-wrap dashboard-table-wrap">
+            <table>
+                <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Created</th>{% if is_admin %}<th>Actions</th>{% endif %}</tr></thead>
+                <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td><strong>{{ user.username }}</strong></td>
+                        <td>{{ user.role_name|default:"—" }}</td>
+                        <td><span class="status-badge {% if user.is_active %}status-active{% else %}status-inactive{% endif %}">{{ user.is_active|yesno:"Active,Inactive" }}</span></td>
+                        <td>{% if user.created_at %}{{ user.created_at|date:"Y-m-d H:i"|default:user.created_at }}{% else %}—{% endif %}</td>
+                        {% if is_admin %}
+                        <td>
+                            <div class="inline-form">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_user">
+                                    <input type="hidden" name="user_id" value="{{ user.user_id }}">
+                                    <input name="username" value="{{ user.username }}" aria-label="Username">
+                                    <input name="password" type="password" placeholder="New password (optional)" aria-label="New password">
+                                    <select name="role_id" aria-label="Role">{% for role in roles %}<option value="{{ role.role_id }}" {% if user.role_id == role.role_id %}selected{% endif %}>{{ role.role_name }}</option>{% endfor %}</select>
+                                    <select name="is_active" aria-label="Status"><option value="1" {% if user.is_active %}selected{% endif %}>Active</option><option value="0" {% if not user.is_active %}selected{% endif %}>Inactive</option></select>
+                                    <button type="submit">Update</button>
+                                </form>
+                                <form method="post" onsubmit="return confirm('Delete this user?')">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_user">
+                                    <input type="hidden" name="user_id" value="{{ user.user_id }}">
+                                    <button class="danger" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr><td class="empty-cell" colspan="{% if is_admin %}5{% else %}4{% endif %}">No users found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-        <section class="card panel policy-panel dashboard-panel">
-            <div class="panel-header policy-panel-header"><h2>Receipts</h2></div>
-            <form method="get" class="actions" style="margin-bottom:14px">
-                <div class="field" style="margin:0"><label>Filter by User ID</label><input name="user_id" type="number" value="{{ request.GET.user_id|default:'' }}" placeholder="Enter user ID"></div>
+    <section id="receipt-entry" class="card panel dashboard-panel" aria-labelledby="receipt-entry-title">
+        <div class="panel-header">
+            <div>
+                <span class="section-eyebrow">BILLING &amp; RECEIPTS</span>
+                <h2 id="receipt-entry-title">Generate Receipt</h2>
+            </div>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="generate_receipt">
+            <div class="receipt-toolbar">
+                <div class="field"><label for="receipt-user-id">User ID</label><input id="receipt-user-id" name="receipt_user_id" type="number" required value="{{ request.POST.receipt_user_id|default:otp_result.user_id }}"></div>
+                <div class="field"><label for="receipt-fiscal-year">Fiscal Year</label><select id="receipt-fiscal-year" name="fiscal_year_id" required>{% for item in fiscal_years %}<option value="{{ item.fiscal_year_id }}">{{ item.fiscal_year_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="receipt-participant">Participant</label><select id="receipt-participant" name="market_participants_id" required>{% for item in participants %}<option value="{{ item.market_participants_id }}">{{ item.market_participants_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="receipt-heading">Income Heading</label><select id="receipt-heading" name="income_heading_id" required>{% for item in income_headings %}<option value="{{ item.income_heading_id }}">{{ item.income_headings_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="receipt-bank">Bank</label><select id="receipt-bank" name="bank_id" required>{% for item in banks %}<option value="{{ item.bank_id }}">{{ item.bank_fullname }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="receipt-cheque">Cheque</label><input id="receipt-cheque" name="cheque" placeholder="Optional"></div>
+                <div class="field"><label for="receipt-amount">Amount</label><input id="receipt-amount" name="amount" type="number" step="0.01" placeholder="0.00" required></div>
+                <div class="receipt-toolbar-submit"><button type="submit">Generate</button></div>
+            </div>
+        </form>
+    </section>
+
+    <section id="receipt-list" class="card panel dashboard-panel" aria-labelledby="receipt-list-title">
+        <div class="panel-header">
+            <div>
+                <span class="section-eyebrow">RECORDS</span>
+                <h2 id="receipt-list-title">Receipts</h2>
+            </div>
+            <span class="count-pill">{{ receipts|length }} total</span>
+        </div>
+
+        <form method="get" class="receipt-filter-bar">
+            <div class="field"><label for="filter-user-id">Filter by User ID</label><input id="filter-user-id" name="user_id" type="number" value="{{ request.GET.user_id|default:'' }}" placeholder="Enter user ID"></div>
+            <div class="receipt-filter-actions">
                 <button type="submit">View</button>
-                <a href="{% url 'dashboard' %}" style="align-self:end;height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;background:#edf1f7;color:#526078;text-decoration:none;font-weight:700">All</a>
-            </form>
-
-            <div id="receipt-print-area" class="table-wrap">
-                <table>
-                    <thead><tr><th>Receipt</th><th>Date</th><th>Participant</th><th>Heading</th><th>Bank</th><th>Cheque</th><th>Amount</th><th>User</th><th>Print</th></tr></thead>
-                    <tbody>{% for receipt in receipts %}<tr><td>{{ receipt.Receipt_no }}</td><td>{{ receipt.receipt_date_and_time }}</td><td>{{ receipt.market_participants_name|default:"—" }}</td><td>{{ receipt.income_headings_name|default:"—" }}</td><td>{{ receipt.bank_fullname|default:"—" }}</td><td>{{ receipt.cheque|default:"—" }}</td><td>{{ receipt.amount }}</td><td>{{ receipt.username|default:"—" }}</td><td><a href="{% url 'print_receipt' receipt.receipt_id %}" target="_blank" class="print-link">Print</a></td></tr>{% empty %}<tr><td colspan="9">No receipts found.</td></tr>{% endfor %}</tbody>
-                </table>
+                <a class="btn btn-secondary" href="{% url 'dashboard' %}">All</a>
             </div>
-            <button type="button" onclick="window.print()" style="margin-top:14px">Print Receipt List</button>
-        </section>
-    </main>
-</div>
-</body>
-</html>
+        </form>
+
+        <div id="receipt-print-area" class="table-wrap">
+            <table>
+                <thead><tr><th>Receipt</th><th>Date</th><th>Participant</th><th>Heading</th><th>Bank</th><th>Cheque</th><th>Amount</th><th>User</th><th>Print</th></tr></thead>
+                <tbody>
+                {% for receipt in receipts %}
+                    <tr>
+                        <td><strong>{{ receipt.Receipt_no }}</strong></td>
+                        <td>{% if receipt.receipt_date_and_time %}{{ receipt.receipt_date_and_time|date:"Y-m-d H:i"|default:receipt.receipt_date_and_time }}{% else %}—{% endif %}</td>
+                        <td>{{ receipt.market_participants_name|default:"—" }}</td>
+                        <td>{{ receipt.income_headings_name|default:"—" }}</td>
+                        <td>{{ receipt.bank_fullname|default:"—" }}</td>
+                        <td>{{ receipt.cheque|default:"—" }}</td>
+                        <td><strong>{{ receipt.amount }}</strong></td>
+                        <td>{{ receipt.username|default:"—" }}</td>
+                        <td><a href="{% url 'print_receipt' receipt.receipt_id %}" target="_blank" class="print-link">Print</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="empty-cell" colspan="9">No receipts found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-footer-actions">
+            <button type="button" class="secondary" onclick="window.print()">Print Receipt List</button>
+        </div>
+    </section>
+{% endblock %}

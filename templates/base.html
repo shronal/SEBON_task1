@@ -1,0 +1,139 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SEBON Portal{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'base.css' %}?v=20261217b">
+    {% block extra_css %}{% endblock %}
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}app-page{% endblock %}">
+{% block app_shell %}
+<div class="app-shell">
+    <div class="app-sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Main navigation">
+        <div class="app-sidebar-head">
+            <a class="app-brand" href="{% url 'dashboard' %}">
+                <img class="app-brand-logo" src="{% static 'image.png' %}" alt="SEBON logo">
+                <span class="app-brand-copy">
+                    <strong>SEBON {% if is_admin %}Admin{% else %}Portal{% endif %}</strong>
+                    <small>{{ current_role|default:"Regulatory Portal" }}</small>
+                </span>
+            </a>
+            <button type="button" class="app-sidebar-close" id="sidebar-close" aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <div class="app-sidebar-scroll">
+            <nav class="app-navigation" aria-label="Primary navigation">
+                <div class="app-nav-section">
+                    <a class="app-nav-link {% block dashboard_active %}{% endblock %}" href="{% url 'dashboard' %}">
+                        <svg class="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 10.5 12 3l9 7.5"></path>
+                            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+                        </svg>
+                        <span class="app-nav-label">Dashboard</span>
+                    </a>
+                    {% block dashboard_subnav %}{% endblock %}
+                </div>
+
+                <div class="app-nav-section">
+                    <a class="app-nav-link {% block policy_active %}{% endblock %}" href="{% url 'policy' %}">
+                        <svg class="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                            <path d="M8 8h8M8 12h8M8 16h5"></path>
+                        </svg>
+                        <span class="app-nav-label">Policy Activities</span>
+                    </a>
+                    {% block policy_subnav %}{% endblock %}
+                </div>
+            </nav>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <div class="app-topbar-left">
+                <button type="button" class="app-menu-toggle" id="sidebar-toggle" aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+                <span class="app-topbar-context">{% block page_title %}Dashboard{% endblock %}</span>
+            </div>
+
+            {% if otp_result.username %}
+            <div class="app-topbar-actions">
+                <span class="app-user-chip" title="{{ otp_result.username }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M5 20a7 7 0 0 1 14 0"></path>
+                    </svg>
+                    <span>{{ otp_result.username }}</span>
+                </span>
+                <form class="app-logout-form" method="get" action="{% url 'login' %}">
+                    <button class="app-logout-btn" type="submit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Sign out</span>
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </header>
+
+        <main class="app-content">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer">
+            <span>&copy; 2026 SEBON - Regulatory Portal</span>
+        </footer>
+    </div>
+</div>
+<script>
+(function () {
+    const sidebar = document.getElementById('app-sidebar');
+    const toggle = document.getElementById('sidebar-toggle');
+    const closeBtn = document.getElementById('sidebar-close');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (!sidebar || !toggle || !backdrop) return;
+
+    function setOpen(isOpen) {
+        sidebar.classList.toggle('is-open', isOpen);
+        backdrop.hidden = !isOpen;
+        toggle.setAttribute('aria-expanded', String(isOpen));
+        document.body.classList.toggle('sidebar-open', isOpen);
+    }
+
+    toggle.addEventListener('click', () => setOpen(!sidebar.classList.contains('is-open')));
+    if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+    backdrop.addEventListener('click', () => setOpen(false));
+
+    sidebar.querySelectorAll('a[href]').forEach(link => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 960) setOpen(false);
+        });
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && sidebar.classList.contains('is-open')) {
+            setOpen(false);
+            toggle.focus();
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 960 && sidebar.classList.contains('is-open')) {
+            setOpen(false);
+        }
+    });
+})();
+</script>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

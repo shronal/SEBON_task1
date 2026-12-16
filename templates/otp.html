@@ -1,31 +1,29 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OTP</title>
-    <link rel="stylesheet" href="{% static 'login.css' %}">
-</head>
-<body>
+
+{% block title %}OTP Verification | SEBON{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'login.css' %}?v=20261217">{% endblock %}
+{% block app_shell %}
     <main class="login-shell">
         <section class="login-card" aria-labelledby="otp-title">
-            <div class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" role="img">
-                    <path d="M12 3 4.5 6.5v5.2c0 4.7 3.2 8.4 7.5 9.3 4.3-.9 7.5-4.6 7.5-9.3V6.5L12 3Zm0 2.1 5.5 2.6v4c0 3.6-2.3 6.5-5.5 7.3-3.2-.8-5.5-3.7-5.5-7.3v-4L12 5.1Zm-1 9.5 5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3Z"/>
-                </svg>
+            <div class="auth-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img">
+                        <path d="M12 3 4.5 6.5v5.2c0 4.7 3.2 8.4 7.5 9.3 4.3-.9 7.5-4.6 7.5-9.3V6.5L12 3Zm0 2.1 5.5 2.6v4c0 3.6-2.3 6.5-5.5 7.3-3.2-.8-5.5-3.7-5.5-7.3v-4L12 5.1Zm-1 9.5 5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3Z"/>
+                    </svg>
+                </div>
+                <div class="auth-brand-text">
+                    <strong>SEBON PORTAL</strong>
+                    <small>Securities Board of Nepal</small>
+                </div>
             </div>
 
             <header>
-                <p class="eyebrow">OTP</p>
+                <p class="eyebrow">Two-step verification</p>
                 <h1 id="otp-title">OTP Verification</h1>
+                <p class="subtitle">Verify your 6-digit one-time code to access the portal.</p>
             </header>
-
-            <br>
-            <div class="field">
-                <label>Yei OTP halnus</label>
-                <input type="text" value="{{ otp_result.otp }}" readonly>
-            </div>
 
             {% if verification_result.message %}
                 {% if verification_result.is_verified == 1 %}
@@ -40,8 +38,13 @@
             {% endif %}
 
             <div class="field">
-                <label>Username</label>
-                <input type="text" value="{{ otp_result.username }}" readonly>
+                <label for="otp-preview">Yei OTP halnus</label>
+                <input id="otp-preview" class="otp-preview-input" type="text" value="{{ otp_result.otp }}" readonly>
+            </div>
+
+            <div class="field">
+                <label for="otp-username">Username</label>
+                <input id="otp-username" type="text" value="{{ otp_result.username }}" readonly>
             </div>
 
             <form method="post">
@@ -54,9 +57,8 @@
             </form>
 
             <form method="get" action="{% url 'login' %}">
-                <button class="submit-button" type="submit" style="margin-top:12px; background:#eef1f7; color:#596780; box-shadow:none;">Sign out</button>
+                <button class="submit-button submit-button--secondary" type="submit">Sign out</button>
             </form>
         </section>
     </main>
-</body>
-</html>
+{% endblock %}

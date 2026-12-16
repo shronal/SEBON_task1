@@ -1,18 +1,28 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Homepage</title>
-    <link rel="stylesheet" href="{% static 'login.css' %}">
-</head>
-<body>
+
+{% block title %}Homepage | SEBON{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'login.css' %}?v=20261217">{% endblock %}
+{% block app_shell %}
     <main class="login-shell">
         <section class="login-card" aria-labelledby="home-title">
+            <div class="auth-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img">
+                        <path d="M12 3 4.5 6.5v5.2c0 4.7 3.2 8.4 7.5 9.3 4.3-.9 7.5-4.6 7.5-9.3V6.5L12 3Zm0 2.1 5.5 2.6v4c0 3.6-2.3 6.5-5.5 7.3-3.2-.8-5.5-3.7-5.5-7.3v-4L12 5.1Zm-1 9.5 5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3Z"/>
+                    </svg>
+                </div>
+                <div class="auth-brand-text">
+                    <strong>SEBON PORTAL</strong>
+                    <small>Securities Board of Nepal</small>
+                </div>
+            </div>
+
             <header>
                 <p class="eyebrow">Homepage</p>
                 <h1 id="home-title">Welcome</h1>
+                <p class="subtitle">Your session is active.</p>
             </header>
 
             {% if homepage_result.message %}
@@ -21,15 +31,18 @@
 
             {% if otp_result.username %}
                 <div class="field">
-                    <label>Username</label>
-                    <input type="text" value="{{ otp_result.username }}" readonly>
+                    <label for="home-username">Username</label>
+                    <input id="home-username" type="text" value="{{ otp_result.username }}" readonly>
                 </div>
             {% endif %}
 
+            <form method="get" action="{% url 'dashboard' %}">
+                <button class="submit-button" type="submit">Go to Dashboard</button>
+            </form>
+
             <form method="get" action="{% url 'login' %}">
-                <button class="submit-button" type="submit">Sign out</button>
+                <button class="submit-button submit-button--secondary" type="submit">Sign out</button>
             </form>
         </section>
     </main>
-</body>
-</html>
+{% endblock %}
